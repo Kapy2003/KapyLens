@@ -54,7 +54,7 @@
     }
     button.secondary { background: transparent; color: var(--muted); }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    input {
+    input, select {
       font: inherit;
       background: #0b1326;
       color: var(--text);
@@ -64,6 +64,7 @@
       flex: 1;
       min-width: 200px;
     }
+    select { flex: 0 0 auto; min-width: auto; margin-left: auto; padding: 8px 10px; cursor: pointer; }
     input[type="number"] { max-width: 130px; flex: 0 0 auto; }
     .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
     .chip {
@@ -118,13 +119,19 @@
         <button data-mode="similar" class="active">By Movie (Content)</button>
         <button data-mode="genres">By Genres (Content)</button>
         <button data-mode="rate">Rate &amp; Match (Collaborative)</button>
+        <select id="limit-select" title="Number of results">
+          <option value="10">Top 10</option>
+          <option value="20" selected>Top 20</option>
+          <option value="30">Top 30</option>
+          <option value="50">Top 50</option>
+        </select>
       </div>
 
       <datalist id="movie-options"></datalist>
 
       <section id="pane-similar">
         <div class="row">
-          <input id="similar-input" list="movie-options" placeholder="Type a movie title...">
+          <input id="similar-input" list="movie-options" autocomplete="off" placeholder="Type a movie title...">
           <button class="primary" id="btn-similar">Find Similar</button>
         </div>
         <div class="chips" id="popular-chips"></div>
@@ -140,7 +147,7 @@
 
       <section id="pane-rate" class="hidden">
         <div class="row">
-          <input id="rate-title" list="movie-options" placeholder="Movie title...">
+          <input id="rate-title" list="movie-options" autocomplete="off" placeholder="Movie title...">
           <input id="rate-score" type="number" min="1" max="5" step="0.5" value="5">
           <button id="btn-add-rating">Add</button>
           <button class="primary" id="btn-rate">Get Recommendations</button>
@@ -164,6 +171,7 @@
     const $ = (id) => document.getElementById(id);
     const selectedGenres = new Set();
     const userRatings = [];
+    let lastPayload = null;
 
     function setError(msg) { $("error-box").textContent = msg || ""; }
 
@@ -234,11 +242,12 @@
 
     async function recommend(payload) {
       setError("");
+      lastPayload = payload;
       try {
         const res = await fetch("/api/recommend", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ ...payload, limit: Number($("limit-select").value) }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -282,6 +291,8 @@
     }
 
     async function init() {
+      $("similar-input").value = "";
+      $("rate-title").value = "";
       try {
         const res = await fetch("/api/meta");
         if (!res.ok) throw new Error("Failed to load metadata");
@@ -334,6 +345,7 @@
       if (!userRatings.length && $("rate-title").value.trim() && !addRating()) return;
       recommend({ mode: "rate", ratings: userRatings });
     };
+    $("limit-select").onchange = () => { if (lastPayload && !$("results-panel").classList.contains("hidden")) recommend(lastPayload); };
 
     init();
   </script>

@@ -92,13 +92,14 @@ def make_handler(rec: MovieRecommender):
                     raise ValueError("Invalid request payload size.")
                 body = json.loads(self.rfile.read(length))
                 mode = body.get("mode")
+                top_n = max(1, min(50, int(body.get("limit", 20))))
 
                 if mode == "similar":
-                    matched, recs = rec.recommend_similar(body.get("title", ""), top_n=8)
+                    matched, recs = rec.recommend_similar(body.get("title", ""), top_n=top_n)
                     self._json(200, _rec_payload(recs, "similarity", f"Similar to {matched}"))
                 elif mode == "genres":
                     genres = body.get("genres", [])
-                    recs = rec.recommend_by_genres(genres, top_n=8)
+                    recs = rec.recommend_by_genres(genres, top_n=top_n)
                     label = ", ".join(genres) if isinstance(genres, list) else str(genres)
                     self._json(200, _rec_payload(recs, "similarity", f"Top matches for {label}"))
                 elif mode == "rate":
@@ -109,7 +110,7 @@ def make_handler(rec: MovieRecommender):
                         if not 1.0 <= rating <= 5.0:
                             raise ValueError("Rating must be between 1 and 5.")
                         rated[rec.movie_ids[idx]] = rating
-                    recs = rec.recommend_for_ratings(rated, top_n=8)
+                    recs = rec.recommend_for_ratings(rated, top_n=top_n)
                     self._json(200, _rec_payload(recs, "rating", "Personalized Picks"))
                 else:
                     raise ValueError("Unsupported mode.")
