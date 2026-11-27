@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Recommendation System</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --border: #24324d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 48px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #1b2742;
+      color: var(--text);
+      padding: 8px 14px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active, button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.secondary { background: transparent; color: var(--muted); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input {
+      font: inherit;
+      background: #0b1326;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      flex: 1;
+      min-width: 200px;
+    }
+    input[type="number"] { max-width: 130px; flex: 0 0 auto; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .chip {
+      font-size: 0.82rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #0f1a33;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.selected { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
+    .hidden { display: none; }
+    .error { color: var(--err); margin-top: 10px; font-size: 0.92rem; }
+    .banner { color: var(--accent-2); font-size: 0.9rem; margin: 4px 0 12px; }
+    .results-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+    .results-head h2 { margin: 0; font-size: 1.15rem; }
+    .item {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+    .item:first-child { border-top: 0; }
+    .rank {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: #1b2742; color: var(--accent); font-weight: 700; font-size: 0.85rem;
+    }
+    .title { font-weight: 600; margin-bottom: 4px; }
+    .genres { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag { font-size: 0.75rem; color: var(--muted); background: #0d162b; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+    .score { text-align: right; min-width: 110px; font-size: 0.86rem; color: var(--muted); }
+    .score strong { color: var(--text); font-size: 0.96rem; }
+    .bar { height: 5px; background: #0d162b; border-radius: 99px; margin-top: 5px; overflow: hidden; }
+    .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Movie Recommendation System</h1>
+        <div class="meta" id="dataset-meta">Loading dataset...</div>
+      </div>
+    </header>
+
+    <div class="panel">
+      <div class="tabs" id="tabs">
+        <button data-mode="similar" class="active">By Movie (Content)</button>
+        <button data-mode="genres">By Genres (Content)</button>
+        <button data-mode="rate">Rate &amp; Match (Collaborative)</button>
+      </div>
+
+      <datalist id="movie-options"></datalist>
+
+      <section id="pane-similar">
+        <div class="row">
+          <input id="similar-input" list="movie-options" placeholder="Type a movie title...">
+          <button class="primary" id="btn-similar">Find Similar</button>
+        </div>
+        <div class="chips" id="popular-chips"></div>
+      </section>
+
+      <section id="pane-genres" class="hidden">
+        <div class="row" style="justify-content: space-between;">
+          <span class="meta">Pick one or more genres:</span>
+          <button class="primary" id="btn-genres">Match Genres</button>
+        </div>
+        <div class="chips" id="genre-chips"></div>
+      </section>
+
+      <section id="pane-rate" class="hidden">
+        <div class="row">
+          <input id="rate-title" list="movie-options" placeholder="Movie title...">
+          <input id="rate-score" type="number" min="1" max="5" step="0.5" value="5">
+          <button id="btn-add-rating">Add</button>
+          <button class="primary" id="btn-rate">Get Recommendations</button>
+        </div>
+        <div class="chips" id="rated-list"></div>
+      </section>
+
+      <div class="error" id="error-box"></div>
+    </div>
+
+    <div class="panel hidden" id="results-panel">
+      <div class="results-head">
+        <h2 id="results-title">Recommendations</h2>
+        <span class="meta" id="results-sub"></span>
+      </div>
+      <div id="results-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const selectedGenres = new Set();
+    const userRatings = [];
+
+    function setError(msg) { $("error-box").textContent = msg || ""; }
+
+    function switchTab(mode) {
+      setError("");
+      document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      ["similar", "genres", "rate"].forEach((m) => $("pane-" + m).classList.toggle("hidden", m !== mode));
+    }
+
+    function renderResults(data) {
+      setError("");
+      $("results-panel").classList.remove("hidden");
+      $("results-title").textContent = data.heading || "Recommendations";
+      $("results-sub").textContent = data.metric === "similarity" ? "TF-IDF genre cosine similarity" : "Predicted user rating (1-5)";
+
+      const list = $("results-list");
+      list.replaceChildren();
+      if (!data.items || !data.items.length) {
+        const empty = document.createElement("div");
+        empty.className = "meta";
+        empty.textContent = "No recommendations matched.";
+        list.appendChild(empty);
+        return;
+      }
+
+      data.items.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "item";
+
+        const rank = document.createElement("div");
+        rank.className = "rank";
+        rank.textContent = idx + 1;
+
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "title";
+        title.textContent = item.title;
+        const genres = document.createElement("div");
+        genres.className = "genres";
+        item.genres.forEach((g) => {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = g;
+          genres.appendChild(tag);
+        });
+        info.append(title, genres);
+
+        const score = document.createElement("div");
+        score.className = "score";
+        const pct = data.metric === "similarity" ? item.score * 100 : (item.score / 5) * 100;
+        const val = document.createElement("strong");
+        val.textContent = data.metric === "similarity"
+          ? Math.max(0, Math.min(100, Math.round(pct))) + "%"
+          : item.score.toFixed(2) + " / 5";
+        const lbl = document.createElement("div");
+        lbl.textContent = data.metric === "similarity" ? "similarity" : "pred rating";
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        const fill = document.createElement("span");
+        fill.style.width = Math.max(4, Math.min(100, pct)) + "%";
+        bar.appendChild(fill);
+        score.append(val, lbl, bar);
+
+        row.append(rank, info, score);
+        list.appendChild(row);
+      });
+    }
+
+    async function recommend(payload) {
+      setError("");
+      try {
+        const res = await fetch("/api/recommend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || "Request failed.");
+          return null;
+        }
+        renderResults(data);
+        return data;
+      } catch (err) {
+        setError("Cannot reach server. Start it with: python main.py --web and open http://127.0.0.1:8000");
+        return null;
+      }
+    }
+
+    function renderRatedChips() {
+      const box = $("rated-list");
+      box.replaceChildren();
+      userRatings.forEach((entry, i) => {
+        const chip = document.createElement("span");
+        chip.className = "chip selected";
+        chip.textContent = `${entry.title} (${entry.rating}★) ×`;
+        chip.onclick = () => { userRatings.splice(i, 1); renderRatedChips(); };
+        box.appendChild(chip);
+      });
+    }
+
+    function addRating() {
+      const title = $("rate-title").value.trim();
+      const rating = parseFloat($("rate-score").value);
+      if (!title || Number.isNaN(rating) || rating < 1 || rating > 5) {
+        setError("Enter a movie title and a rating between 1 and 5.");
+        return false;
+      }
+      setError("");
+      const idx = userRatings.findIndex((r) => r.title.toLowerCase() === title.toLowerCase());
+      if (idx >= 0) userRatings[idx].rating = rating;
+      else userRatings.push({ title, rating });
+      $("rate-title").value = "";
+      renderRatedChips();
+      return true;
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("/api/meta");
+        if (!res.ok) throw new Error("Failed to load metadata");
+        const meta = await res.json();
+        $("dataset-meta").textContent = `${meta.movie_count.toLocaleString()} movies · ${meta.user_count.toLocaleString()} users · ${meta.genres.length} genres`;
+
+        const dl = $("movie-options");
+        meta.titles.forEach((t) => {
+          const opt = document.createElement("option");
+          opt.value = t;
+          dl.appendChild(opt);
+        });
+
+        const popBox = $("popular-chips");
+        meta.popular.forEach((t) => {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = t;
+          chip.onclick = () => { $("similar-input").value = t; recommend({ mode: "similar", title: t }); };
+          popBox.appendChild(chip);
+        });
+
+        const gBox = $("genre-chips");
+        meta.genres.forEach((g) => {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = g;
+          chip.onclick = () => {
+            if (selectedGenres.has(g)) selectedGenres.delete(g);
+            else selectedGenres.add(g);
+            chip.classList.toggle("selected", selectedGenres.has(g));
+          };
+          gBox.appendChild(chip);
+        });
+      } catch (err) {
+        $("dataset-meta").textContent = "Backend server not connected";
+        setError("Run 'python main.py --web' and open http://127.0.0.1:8000 (opening index.html directly won't load the Python model).");
+      }
+    }
+
+    document.querySelectorAll("#tabs button").forEach((b) => {
+      b.onclick = () => switchTab(b.dataset.mode);
+    });
+    $("btn-similar").onclick = () => recommend({ mode: "similar", title: $("similar-input").value });
+    $("similar-input").onkeydown = (e) => { if (e.key === "Enter") $("btn-similar").click(); };
+    $("btn-genres").onclick = () => recommend({ mode: "genres", genres: [...selectedGenres] });
+    $("rate-title").onkeydown = (e) => { if (e.key === "Enter") addRating(); };
+    $("btn-add-rating").onclick = addRating;
+    $("btn-rate").onclick = () => {
+      if (!userRatings.length && $("rate-title").value.trim() && !addRating()) return;
+      recommend({ mode: "rate", ratings: userRatings });
+    };
+
+    init();
+  </script>
+</body>
+</html>
