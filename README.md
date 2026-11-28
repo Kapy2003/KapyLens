@@ -11,14 +11,14 @@ A lightweight movie recommender built in Python + NumPy that implements **conten
 2. **Item-Based Collaborative Filtering (`recommender.py`)**
    - Mean-centers each user's ratings so strict and generous raters are comparable.
    - Applies Bayesian smoothing to movie average ratings and co-rating shrinkage to item-item cosine similarities so obscure 1-vote items do not skew predictions.
-   - Predicts ratings for unseen movies from an existing user's history or custom user ratings.
+   - Predicts ratings for unseen movies from an existing user's history or custom user ratings, with a cold-start genre-profile fallback for unrated 2019–2026 releases.
 
 ## Project Files
 
 - `recommender.py` — content-based & collaborative filtering engine + self-check & RMSE evaluation
 - `main.py` — interactive CLI, `--demo` output, and `--web` local web server
-- `index.html` — zero-dependency browser UI served by `main.py --web`
-- `data/movies.csv`, `data/ratings.csv` — MovieLens `ml-latest-small` dataset
+- `index.html` — zero-dependency browser UI (**By Movie**, **By Genres**, **Rate & Match**; Top 10/20/30/50 results)
+- `data/movies.csv`, `data/ratings.csv` — MovieLens `ml-latest-small` dataset plus 37 titles from 2019–2026
 
 ## Setup & Run
 
@@ -49,8 +49,8 @@ Content-Based | Similar to 'Forrest Gump (1994)'
 ------------------------------------------------
 1. Life Is Beautiful (La Vita è bella) (1997) [Comedy|Drama|Romance|War] (similarity: 1.00)
 2. Train of Life (Train de vie) (1998) [Comedy|Drama|Romance|War] (similarity: 1.00)
-3. I Served the King of England (Obsluhoval jsem anglického krále) (2006) [Comedy|Drama|Romance|War] (similarity: 1.00)
-4. Tiger and the Snow, The (La tigre e la neve) (2005) [Comedy|Drama|Romance|War] (similarity: 1.00)
+3. Tiger and the Snow, The (La tigre e la neve) (2005) [Comedy|Drama|Romance|War] (similarity: 1.00)
+4. I Served the King of England (Obsluhoval jsem anglického krále) (2006) [Comedy|Drama|Romance|War] (similarity: 1.00)
 5. Gone with the Wind (1939) [Drama|Romance|War] (similarity: 0.94)
 
 Content-Based | Genres: Comedy, Drama
